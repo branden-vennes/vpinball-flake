@@ -3,10 +3,14 @@ default:
 
 update:
   just update-vpinfe
+  just update-bgfx-cmake
   nix flake update
 
 update-vpinfe:
   ./scripts/update_vpinfe.sh
+
+update-bgfx-cmake:
+  ./scripts/update_bgfx_cmake.sh
 
 update-commit commit:
   nix flake update vpinball --override-input vpinball github:/vpinball/vpinball/{{commit}}

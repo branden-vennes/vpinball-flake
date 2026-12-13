@@ -20,7 +20,7 @@
 
     bgfx-cmake = {
       type = "tarball";
-      url = "https://github.com/bkaradzic/bgfx.cmake/releases/download/v1.167.9605-606/bgfx.cmake.v1.167.9605-606.tar.gz";
+      url = "https://github.com/bkaradzic/bgfx.cmake/releases/download/v1.175.9682-625/bgfx.cmake.v1.175.9682-625.tar.gz";
       flake = false;
     };
 
