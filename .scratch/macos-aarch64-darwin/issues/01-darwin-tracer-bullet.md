@@ -10,7 +10,7 @@
 - [x] x86_64-linux derivation paths are identical before and after the change
 - [x] A shared platform/architecture/library-suffix helper exists and is used by the main package
 - [x] The dev shell evaluates on Darwin
-- [x] Packages that cannot yet build on Darwin are marked unsupported there rather than failing at evaluation
+- [ ] Packages that cannot yet build on Darwin are marked unsupported there rather than failing at evaluation
 
 ## Comments
 
@@ -19,3 +19,5 @@
 - The helper is `platform.nix`, exposed in the dependency scope as `upstreamPlatform`. Dependency packages still pass `linux`/`x64` to CMake; tickets 03-06 switch them.
 - `vpinfe`, `vpxtool` and `vpx-editor` stay Linux-only and are left out of the Darwin package set (ticket 09).
 - `vpinball` and its dependencies list `aarch64-darwin` in `meta.platforms` even though none has been built there yet. Marking them unsupported would stop them, and the dev shell, from evaluating, and would stop ticket 02 from attempting the build.
+- That leaves the "marked unsupported" box open: it holds for the three tools, not for the `vpinball` tree. The owner can accept this and tick it, or ask for another approach.
+- Until tickets 03-06 land, Darwin evaluates the handwritten Linux recipes, not yet the three-way sourcing rule of ADR 0001.

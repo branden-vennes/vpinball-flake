@@ -24,6 +24,8 @@ stdenv.mkDerivation {
     cmake
   ];
 
+  # The Linux-only entries are spliced in where they are, not grouped, so that
+  # the order (and so the Linux derivation) stays the same. Same for cmakeFlags.
   buildInputs = (with pkgs; [
     # vpinball upstream is using a SHA that is pinned around v7
     # If the vpinball updates to v8 this should be updated.
