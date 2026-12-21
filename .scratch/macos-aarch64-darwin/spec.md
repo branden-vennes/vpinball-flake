@@ -31,8 +31,10 @@ The flake builds Visual Pinball (VPinballX) from source only for `x86_64-linux`.
 17. As a maintainer, I want the bgfx-cmake update script to work from any host system, so that it does not assume x86_64-linux.
 18. As a maintainer, I want each package's `meta.platforms` to be accurate, so that unsupported combinations fail with a clear message instead of a build error.
 19. As a maintainer, I want Darwin-only and Linux-only inputs to be isolated per package, so that the diff stays reviewable and Linux builds do not change.
-20. As a contributor, I want the README to state the supported systems and how to build on a Mac, so that I know what to expect.
-21. As a contributor, I want known gaps on macOS (untested features, unsupported tools) documented, so that I do not rediscover them.
+20. As a maintainer, I want a GitHub Actions workflow that builds the flake on an Apple Silicon macOS runner, so that every push to the macOS branch is checked on real Darwin without anyone owning a Mac.
+21. As a maintainer, I want the workflow to use a binary cache, so that dependency builds are not repeated on every run.
+22. As a contributor, I want the README to state the supported systems and how to build on a Mac, so that I know what to expect.
+23. As a contributor, I want known gaps on macOS (untested features, unsupported tools) documented, so that I do not rediscover them.
 
 ## Implementation Decisions
 
@@ -48,6 +50,7 @@ The flake builds Visual Pinball (VPinballX) from source only for `x86_64-linux`.
 - **Output layout:** upstream produces a `.app` bundle on macOS. The install step must produce a usable result on Darwin: either install the bundle and expose its executable as `bin/VPinballX`, or document why not. Dynamic library lookup (rpath / install names) must work from the Nix store location.
 - **Frontend and tools:** `vpinfe` gets Darwin-appropriate wrapping (no `LD_LIBRARY_PATH`/X11; Chromium handling to be decided). `vpx-editor` needs the Darwin Electron build and hash, or an explicit unsupported marker. `vpxtool` only needs its platform declaration widened if it builds.
 - **Dev shell:** the Linux-only debugger is replaced on Darwin with the platform's equivalent.
+- **CI:** a GitHub Actions workflow on an `aarch64-darwin` runner installs Nix and builds `vpinball` (Release; Debug optional) and evaluates the flake outputs, with a binary cache to keep runs short. It also runs the Linux evaluation regression guard. Actions must be enabled on the fork.
 - **Maintenance scripts:** the drift-check and bgfx-cmake update scripts stop hard-coding `x86_64-linux`, and the drift check also inspects the macOS platform script.
 - **Meta:** every package's `meta.platforms` reflects what is actually supported.
 - **Docs:** the README supported-systems statement and a short macOS build section are updated.
@@ -56,10 +59,10 @@ The flake builds Visual Pinball (VPinballX) from source only for `x86_64-linux`.
 
 - **Single seam:** the flake's public outputs. A good test exercises only observable behaviour: what the flake evaluates to and builds for a given system, and whether the resulting application starts. No per-package tests.
 - **Evaluation check (runs anywhere, including Linux):** the aarch64-darwin packages, dev shell and legacy packages evaluate without error, and the x86_64-linux outputs' derivation paths are unchanged by the work (a regression guard for Linux).
-- **Build check (on a Mac):** `nix build .#vpinball` and `.#vpinball-debug` succeed on aarch64-darwin.
+- **Build check (CI, on a Mac runner):** the GitHub Actions workflow runs `nix build .#vpinball` (and optionally `.#vpinball-debug`) on aarch64-darwin and must pass. This is the primary automated build check; a local Mac or rented builder is a faster loop for the same check.
 - **Acceptance (manual, on a Mac):** the built VPinballX launches and renders a table; a PinMAME ROM table produces sound and DMD output.
 - **Prior art:** the repository has no automated tests today; the closest existing checks are the drift script and a build of the Linux package. Nothing to imitate for the seam beyond those.
-- **Limitation:** this container is Linux and cannot build Darwin derivations, so only the evaluation check can run here. Build and acceptance results must come from a Mac.
+- **Limitation:** this container is Linux and cannot build Darwin derivations. Nix evaluation here also needs GitHub tarball downloads that the cloud session's proxy currently refuses (HTTP 403), so even the evaluation check may have to run in CI. Build and acceptance results must come from a Mac runner or a real Mac.
 
 ## Out of Scope
 
