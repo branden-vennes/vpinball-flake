@@ -14,7 +14,7 @@ The flake builds Visual Pinball (VPinballX) from source only for `x86_64-linux`.
 
 1. As a Mac user, I want to run `nix build .#vpinball` on Apple Silicon, so that I can play Visual Pinball without hand-building its dependency tree.
 2. As a Mac user, I want `nix run` to launch VPinballX, so that I can try it without installing anything.
-3. As a Mac user, I want the build to use the same pinned dependency versions as Linux, so that behaviour matches upstream's tested configuration.
+3. As a Mac user, I want every dependency to match upstream's pinned version, or a recorded exception, so that behaviour matches upstream's tested configuration.
 4. As a Mac user, I want a Debug build (`vpinball-debug`) as well as Release, so that I can diagnose crashes.
 5. As a Mac user, I want the built application to find all its dynamic libraries without setting `DYLD_*` variables, so that it launches from the Nix store or a copied bundle.
 6. As a Mac user, I want the rendering to use the Metal-backed BGFX path upstream uses on macOS, so that performance and compatibility match upstream.
@@ -46,11 +46,13 @@ The flake builds Visual Pinball (VPinballX) from source only for `x86_64-linux`.
 - **SDL3 family:** the Linux-specific backend forcing (X11 on, Wayland off) is Linux-only; Darwin uses the upstream macOS configuration.
 - **BGFX and shaderc:** built shared with the vpinball-patched bgfx on both platforms; on Darwin without X11/Wayland. The shaderc host tool is staged under the platform-specific tools directory.
 - **USB/HID stack:** libusb, hidapi, libftdi and libserialport use their Darwin backends instead of udev. The duplicated "Dof" variants keep working.
-- **FFmpeg:** the Linux build uses nixpkgs ffmpeg. Whether that suffices on Darwin, or the pinned FFmpeg plus x264 from upstream's script must be built, is to be decided during implementation, with the preference for nixpkgs ffmpeg if it links and runs.
-- **Output layout:** upstream produces a `.app` bundle on macOS. The install step must produce a usable result on Darwin: either install the bundle and expose its executable as `bin/VPinballX`, or document why not. Dynamic library lookup (rpath / install names) must work from the Nix store location.
+- **Dependency sourcing on Darwin** (see ADR 0001): nixpkgs unmodified when its version equals upstream's pin; the nixpkgs recipe with the source overridden to the pin when the version differs or the pin is an unreleased snapshot; handwritten only when nixpkgs has no equivalent. Linux keeps its current recipes. Checked against the locked nixpkgs: exact matches are zlib, libogg, libopus, libmysofa, OpenXR, SDL3_image, SDL3_ttf, libusb (libdmdutil's pin) and hidapi. To override: SDL3 (pin 3.4.22, nixpkgs 3.4.20, deliberately pinned), opusfile, libspatialaudio, libserialport, libusb (libdof's older pin) and cargs. sockpp and cargs were not found in nixpkgs, so they are probably handwritten. Forks and vpinball-specific builds stay handwritten. Equal versions still need checking for the static libraries and layout vpinball links against.
+- **FFmpeg:** the Linux build uses nixpkgs ffmpeg; Darwin uses it too, and the pinned FFmpeg plus x264 from upstream's script is built only if nixpkgs ffmpeg fails to link or run.
+- **No vendored binaries:** upstream's prebuilt Darwin libraries inside the libdmdutil and libdof trees are never vendored; everything is built in Nix.
+- **Output layout:** the package installs the `.app` bundle upstream defines (as its main output) and also exposes `bin/VPinballX` pointing at the executable inside it, so `nix run` works and the bundle can be copied to Applications. Dynamic library lookup (rpath / install names) must work from the Nix store location.
 - **Frontend and tools:** `vpinfe` gets Darwin-appropriate wrapping (no `LD_LIBRARY_PATH`/X11; Chromium handling to be decided). `vpx-editor` needs the Darwin Electron build and hash, or an explicit unsupported marker. `vpxtool` only needs its platform declaration widened if it builds.
 - **Dev shell:** the Linux-only debugger is replaced on Darwin with the platform's equivalent.
-- **CI:** a GitHub Actions workflow on an `aarch64-darwin` runner installs Nix and builds `vpinball` (Release; Debug optional) and evaluates the flake outputs, with a binary cache to keep runs short. It also runs the Linux evaluation regression guard. Actions must be enabled on the fork.
+- **CI:** a GitHub Actions workflow on an `aarch64-darwin` runner installs Nix, evaluates the flake outputs and builds `vpinball` (Release only at first, no binary cache until real run times are known). It runs on pushes to the macOS branch and on manual dispatch. A Linux job compares the x86_64-linux derivation paths before and after each change as a hard regression guard. Actions must be enabled on the fork; job logs are read through the API where the proxy allows it, otherwise pasted by the owner.
 - **Maintenance scripts:** the drift-check and bgfx-cmake update scripts stop hard-coding `x86_64-linux`, and the drift check also inspects the macOS platform script.
 - **Meta:** every package's `meta.platforms` reflects what is actually supported.
 - **Docs:** the README supported-systems statement and a short macOS build section are updated.
@@ -60,7 +62,7 @@ The flake builds Visual Pinball (VPinballX) from source only for `x86_64-linux`.
 - **Single seam:** the flake's public outputs. A good test exercises only observable behaviour: what the flake evaluates to and builds for a given system, and whether the resulting application starts. No per-package tests.
 - **Evaluation check (runs anywhere, including Linux):** the aarch64-darwin packages, dev shell and legacy packages evaluate without error, and the x86_64-linux outputs' derivation paths are unchanged by the work (a regression guard for Linux).
 - **Build check (CI, on a Mac runner):** the GitHub Actions workflow runs `nix build .#vpinball` (and optionally `.#vpinball-debug`) on aarch64-darwin and must pass. This is the primary automated build check; a local Mac or rented builder is a faster loop for the same check.
-- **Acceptance (manual, on a Mac):** the built VPinballX launches and renders a table; a PinMAME ROM table produces sound and DMD output.
+- **Acceptance (on a real Mac):** done means the built VPinballX launches, renders and plays the owner's acceptance tables, with PinMAME sound and DMD output. The list of table names and versions is kept in the repo (`acceptance-tables.md`); the table files stay on the owner's Mac. DOF hardware, OpenXR and the frontend are best-effort, with gaps documented.
 - **Prior art:** the repository has no automated tests today; the closest existing checks are the drift script and a build of the Linux package. Nothing to imitate for the seam beyond those.
 - **Limitation:** this container is Linux and cannot build Darwin derivations. Nix evaluation here also needs GitHub tarball downloads that the cloud session's proxy currently refuses (HTTP 403), so even the evaluation check may have to run in CI. Build and acceptance results must come from a Mac runner or a real Mac.
 
@@ -77,4 +79,6 @@ The flake builds Visual Pinball (VPinballX) from source only for `x86_64-linux`.
 
 - Upstream's macOS script builds the same dependency set as Linux plus x264 and FFmpeg, and uses some prebuilt Darwin libraries shipped inside the libdmdutil and libdof source trees (libzedmd, libserialport, libsockpp, libcargs, libusb, hidapi, libftdi). The flake currently builds these from source; whether the same works on Darwin is a risk to check early.
 - The main risk is the application bundle and dynamic library handling; it is worth getting a bare compile of the dependency tree working first and doing the bundle last.
-- No domain glossary or ADRs exist in this repository yet.
+- Work stays on the owner's fork for now; no upstream PR is planned yet. The macOS branch is rebased onto `main` when upstream moves (force-push only when the owner asks, never to `main`); `main` stays a mirror of upstream.
+- Iteration starts with CI. If that loop is too slow, the owner can share a Mac folder with the session; a rented Mac builder is a last resort.
+- Vocabulary is in `GLOSSARY.md`; the dependency-sourcing decision is `docs/adr/0001-darwin-dependency-sourcing.md`.
