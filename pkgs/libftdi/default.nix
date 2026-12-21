@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   vpinPkgs,
@@ -39,7 +40,7 @@ stdenv.mkDerivation {
     description = "Library to talk to FTDI chips (jsm174 fork used by libdof)";
     homepage = "https://github.com/jsm174/libftdi";
     license = licenses.lgpl21;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 
 }

@@ -7,6 +7,10 @@
   vpinPkgs,
   buildType ? "Release"
 }:
+let
+  platform = vpinPkgs.upstreamPlatform;
+  isLinux = stdenv.hostPlatform.isLinux;
+in
 stdenv.mkDerivation {
   pname = "vpinball";
   # Version reflects the pinned upstream commit, e.g. "unstable-1a2b3c".
@@ -27,8 +31,11 @@ stdenv.mkDerivation {
 
     # System dependencies
     libzip
+  ] ++ lib.optionals isLinux [
     pipewire
+  ] ++ [
     nasm
+  ] ++ lib.optionals isLinux [
     libdrm
     libxi
     libgbm
@@ -71,7 +78,7 @@ stdenv.mkDerivation {
 
   hardeningDisable = [ "format" ];
 
-  # Upstream's platforms/linux-x64/external.sh normally downloads and builds
+  # Upstream's platforms/<platform>/external.sh normally downloads and builds
   # these into the third-party/ staging tree. In Nix each is a separate
   # derivation; stage them into the (writable) workspace to mirror that layout.
   # Note: $PWD, not $src — the store path is read-only.
@@ -79,21 +86,21 @@ stdenv.mkDerivation {
     runHook prePreConfigure
 
     # shaderc host tool (compiles the embedded BGFX shaders at build time)
-    mkdir -p third-party/tools/linux-x64
-    cp ${vpinPkgs.bgfx-shaderc}/bin/shaderc third-party/tools/linux-x64/
+    mkdir -p third-party/tools/${platform.name}
+    cp ${vpinPkgs.bgfx-shaderc}/bin/shaderc third-party/tools/${platform.name}/
 
-    # Static libs linked by name from third-party/build-libs/linux-x64
-    mkdir -p third-party/build-libs/linux-x64
-    cp ${vpinPkgs.zlib}/lib/libz.a third-party/build-libs/linux-x64/
-    cp ${vpinPkgs.libogg}/lib/libogg.a third-party/build-libs/linux-x64/
-    cp ${vpinPkgs.libopus}/lib/libopus.a third-party/build-libs/linux-x64/
-    cp ${vpinPkgs.opusfile}/lib/libopusfile.a third-party/build-libs/linux-x64/
-    cp ${vpinPkgs.libmysofa}/lib/libmysofa.a third-party/build-libs/linux-x64/
-    cp ${vpinPkgs.libspatialaudio}/lib/libspatialaudio.a third-party/build-libs/linux-x64/
+    # Static libs linked by name from third-party/build-libs/${platform.name}
+    mkdir -p third-party/build-libs/${platform.name}
+    cp ${vpinPkgs.zlib}/lib/libz.a third-party/build-libs/${platform.name}/
+    cp ${vpinPkgs.libogg}/lib/libogg.a third-party/build-libs/${platform.name}/
+    cp ${vpinPkgs.libopus}/lib/libopus.a third-party/build-libs/${platform.name}/
+    cp ${vpinPkgs.opusfile}/lib/libopusfile.a third-party/build-libs/${platform.name}/
+    cp ${vpinPkgs.libmysofa}/lib/libmysofa.a third-party/build-libs/${platform.name}/
+    cp ${vpinPkgs.libspatialaudio}/lib/libspatialaudio.a third-party/build-libs/${platform.name}/
 
-    # OpenXR runtime loader (linked from third-party/runtime-libs/linux-x64)
-    mkdir -p third-party/runtime-libs/linux-x64
-    cp -a ${vpinPkgs.openxr}/lib/libopenxr_loader.so* third-party/runtime-libs/linux-x64/
+    # OpenXR runtime loader (linked from third-party/runtime-libs/${platform.name})
+    mkdir -p third-party/runtime-libs/${platform.name}
+    cp -a ${vpinPkgs.openxr}/lib/${platform.sharedLibGlob "libopenxr_loader"} third-party/runtime-libs/${platform.name}/
 
     # Headers expected under third-party/include/
     cp -r ${vpinPkgs.zlib}/include/. third-party/include/
@@ -116,11 +123,13 @@ stdenv.mkDerivation {
   '';
 
   cmakeFlags = [
-    "-DPLATFORM=linux"
-    "-DARCH=x64"
+    "-DPLATFORM=${platform.os}"
+    "-DARCH=${platform.arch}"
     "-DBUILD_SHARED=OFF"
     "-DPOST_BUILD_COPY_EXT_LIBS=OFF"
+  ] ++ lib.optionals (platform.arch == "x64") [
     "-DCMAKE_CXX_FLAGS=-mssse3"
+  ] ++ [
     "-DCMAKE_BUILD_TYPE=${buildType}"
   ];
 
@@ -146,7 +155,7 @@ stdenv.mkDerivation {
     description = "Visual Pinball Engine (open-source pinball simulator)";
     homepage = "https://github.com/vpinball/vpinball";
     license = licenses.gpl3Plus;
-    platforms = platforms.linux;
+    platforms = platform.metaPlatforms;
     mainProgram = "VPinballX";
   };
 }

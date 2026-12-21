@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   inputs,
@@ -26,6 +27,6 @@ stdenv.mkDerivation {
     description = "Library for detecting PUP (Pinup Player) DMD triggers for pinball emulation";
     homepage = "https://github.com/ppuc/libpupdmd";
     license = licenses.gpl3Only;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

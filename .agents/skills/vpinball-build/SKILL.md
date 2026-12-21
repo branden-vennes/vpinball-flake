@@ -103,6 +103,7 @@ When `check-external.sh` reports a missing variable (e.g. `LIBFOO_SHA`):
      pkgs,
      inputs,
      buildType ? "Release",
+     upstreamPlatform, # from ./platform.nix, via the vpinPkgs scope
    }:
    stdenv.mkDerivation {
      name = "libfoo";
@@ -123,7 +124,7 @@ When `check-external.sh` reports a missing variable (e.g. `LIBFOO_SHA`):
        description = "...";
        homepage = "...";
        license = licenses.mit;
-       platforms = platforms.linux;
+       platforms = upstreamPlatform.metaPlatforms;
      };
    }
    ```

@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   vpinPkgs,
@@ -15,9 +16,9 @@ stdenv.mkDerivation {
     cmake
   ];
 
-  buildInputs = (with pkgs; [
-    systemd # for libudev
-  ])
+  buildInputs = lib.optionals stdenv.hostPlatform.isLinux [
+    pkgs.systemd # for libudev
+  ]
   ++ (with vpinPkgs; [
     hidapi
     # libdof builds its own libserialport/libusb from its own config.sh
@@ -40,6 +41,6 @@ stdenv.mkDerivation {
     description = "Cross-platform C++ port of DirectOutput Framework for pinball feedback hardware";
     homepage = "https://github.com/jsm174/libdof";
     license = licenses.gpl3Plus;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

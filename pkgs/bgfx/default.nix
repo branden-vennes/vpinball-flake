@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   fetchFromGitHub,
@@ -30,13 +31,13 @@ stdenv.mkDerivation {
     cmake
   ];
 
-  buildInputs = with pkgs; [
+  buildInputs = lib.optionals stdenv.hostPlatform.isLinux (with pkgs; [
     libX11
     libxcb
     libGLU
     wayland
     libglvnd
-  ];
+  ]);
 
   cmakeFlags = [
     "-DBGFX_LIBRARY_TYPE=SHARED"
@@ -68,6 +69,6 @@ stdenv.mkDerivation {
     description = "Cross-platform rendering library (bgfx.cmake build with vpinball's patched bgfx)";
     homepage = "https://github.com/bkaradzic/bgfx.cmake";
     license = licenses.bsd2;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

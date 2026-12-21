@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   inputs,
@@ -26,6 +27,6 @@ stdenv.mkDerivation {
     description = "Opus audio codec (static, SHA pinned by vpinball upstream)";
     homepage = "https://github.com/xiph/opus";
     license = licenses.bsdOriginal;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }
