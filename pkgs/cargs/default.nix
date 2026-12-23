@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   inputs,
@@ -22,7 +23,7 @@ stdenv.mkDerivation {
     description = "Simple command line argument parser library written in pure C";
     homepage = "https://github.com/likle/cargs";
     license = licenses.mit;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 
 }

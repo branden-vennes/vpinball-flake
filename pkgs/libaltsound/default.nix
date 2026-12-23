@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   inputs,
@@ -29,6 +30,6 @@ stdenv.mkDerivation {
     description = "Library for alternate sound playback in pinball emulators (used by vpinball)";
     homepage = "https://github.com/vpinball/libaltsound";
     license = licenses.bsd3;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

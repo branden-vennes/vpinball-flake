@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   vpinPkgs,
@@ -35,6 +36,6 @@ stdenv.mkDerivation {
     description = "Library to drive the ZeDMD open-source DMD display";
     homepage = "https://github.com/ppuc/libzedmd";
     license = licenses.gpl3Only;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

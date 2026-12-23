@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   inputs,
@@ -37,7 +38,7 @@ stdenv.mkDerivation {
     # Mixed: newer files are BSD-3-Clause, legacy files remain under the non-commercial
     # "old MAME" license. Treat the whole as unfreeRedistributable to be safe.
     license = licenses.unfreeRedistributable;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 
 }

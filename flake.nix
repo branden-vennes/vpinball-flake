@@ -48,7 +48,10 @@
       ...
     }:
     let
-      supportedSystems = [ "x86_64-linux" ];
+      supportedSystems = [
+        "x86_64-linux"
+        "aarch64-darwin"
+      ];
 
       forAllSystems = nixpkgs.lib.genAttrs supportedSystems;
 
@@ -94,6 +97,9 @@
             # Expose the scope to packages that take a `vpinPkgs` argument;
             # the scope's callPackage resolves it automatically from `self`.
             vpinPkgs = self;
+
+            # Shared description of the upstream Platform being built.
+            upstreamPlatform = callPackage ./platform.nix { inherit supportedSystems; };
 
             bgfx = callPackage ./pkgs/bgfx {
               bgfx-cmake = allInputs.bgfx-cmake;
@@ -195,11 +201,16 @@
           vpinball = makeVPinball "Release";
           vpinball-debug = makeVPinball "Debug";
 
+          default = self.packages.${system}.vpinball;
+        }
+        # VP infe, VPX tool, and VPX editor are not yet supported on all platforms (macos is missing).
+        # Therefore, they will be filtered out until they are declared as supported
+        // pkgs.lib.filterAttrs (
+          _: tool: pkgs.lib.meta.availableOn pkgs.stdenv.hostPlatform tool
+        ) {
           vpinfe = pkgs.callPackage ./pkgs/vpinfe { inputs = allInputs; };
           vpxtool = pkgs.callPackage ./pkgs/vpxtool { inputs = allInputs; };
           vpx-editor = pkgs.callPackage ./pkgs/vpx-editor { inputs = allInputs; };
-
-          default = self.packages.${system}.vpinball;
         }
       );
 
@@ -217,7 +228,7 @@
               cmake
               ninja
               pkg-config
-              gdb
+              (if stdenv.hostPlatform.isDarwin then lldb else gdb)
             ];
           };
         }

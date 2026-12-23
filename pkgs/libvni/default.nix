@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   vpinPkgs,
@@ -41,7 +42,7 @@ stdenv.mkDerivation {
     description = "Library for handling Virtual Pinball Nine (VNI) colorization files for DMDs";
     homepage = "https://github.com/PPUC/libvni";
     license = licenses.gpl2Only;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 
 }

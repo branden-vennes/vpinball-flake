@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   vpinPkgs,
@@ -37,6 +38,6 @@ stdenv.mkDerivation {
     description = "Spatial audio library (ambisonics, HRTF) (static, SHA pinned by vpinball upstream)";
     homepage = "https://github.com/videolan/libspatialaudio";
     license = licenses.mit;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

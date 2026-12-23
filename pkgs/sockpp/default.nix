@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   inputs,
@@ -22,6 +23,6 @@ stdenv.mkDerivation {
     description = "Simple, modern, C++ socket library wrapping BSD sockets and related APIs";
     homepage = "https://github.com/fpagliughi/sockpp";
     license = licenses.bsd3;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

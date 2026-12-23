@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   inputs,
   ...
@@ -24,6 +25,6 @@ stdenv.mkDerivation {
     description = "Header-only utility library for DMD frame manipulation used by libzedmd";
     homepage = "https://github.com/ppuc/libframeutil";
     license = licenses.gpl3Only;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

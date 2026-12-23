@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   vpinPkgs,
@@ -30,6 +31,6 @@ stdenv.mkDerivation {
     description = "Library for decoding Serum DMD colorization files (concentrate fork)";
     homepage = "https://github.com/ppuc/libserum_concentrate";
     license = licenses.gpl2Only;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

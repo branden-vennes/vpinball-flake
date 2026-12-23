@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   vpinPkgs,
@@ -31,6 +32,6 @@ stdenv.mkDerivation {
     description = "SOFA file reader for HRTF spatial audio (static, SHA pinned by vpinball upstream)";
     homepage = "https://github.com/hoene/libmysofa";
     license = licenses.mit;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

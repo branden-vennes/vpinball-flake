@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   inputs,
@@ -46,7 +47,7 @@ stdenv.mkDerivation {
     homepage = "https://github.com/vpinball/libwinevbs";
     # No LICENSE file in repo; README states code is from Wine (LGPL-2.1) and ReactOS (GPL-2.0)
     license = with licenses; [ lgpl21Only gpl2Only ];
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 
 }
