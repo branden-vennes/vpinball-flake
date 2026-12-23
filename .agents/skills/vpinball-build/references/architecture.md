@@ -169,6 +169,7 @@ vpinPkgs =
 - Every package receives `inputs = allInputs;` (where `allInputs = inputs // upstreamSources;`).
 - The scope's `callPackage` resolves arguments from `base // self`: inside `pkgs/`, the `pkgs` argument is still plain nixpkgs, while custom cross-dependencies are referenced explicitly via a `vpinPkgs` argument (e.g. `buildInputs = (with pkgs; [ zlib ]) ++ (with vpinPkgs; [ libzedmd libserum ]);`).
 - `pkgs/vpinball/default.nix` receives `vpinPkgs = vpinPkgs pkgs buildType` from `makeVPinball`.
+- **Darwin dependency sourcing (ADR 0001):** on `aarch64-darwin` the scope is extended after its literal (`// lib.optionalAttrs isDarwin darwinDeps`) with `darwin-nixpkgs-deps.nix`. That file replaces the dependencies whose upstream pin equals the locked nixpkgs version (zlib, libogg, libopus, libmysofa, OpenXR, SDL3_image, SDL3_ttf, libusb, hidapi) with nixpkgs packages of the same attribute names; libogg and libopus are `overrideAttrs`'d to build static archives. Staging in `pkgs/vpinball` reads nixpkgs' split outputs with `lib.getStatic` / `lib.getDev` / `lib.getLib`, which fall back to the derivation itself for the single-output Linux recipes. Linux derivations are unchanged.
 
 ### 3.2 Debug vs Release Propagation
 
