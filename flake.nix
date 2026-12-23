@@ -89,82 +89,31 @@
       vpinPkgs =
         base: buildType:
         let
-          # ADR 0001: on Darwin, dependencies whose upstream pin matches the
-          # locked nixpkgs version come from nixpkgs. The file's attributes
-          # shadow the pinned recipes below by name; Linux keeps the recipes.
-          darwinDeps = import ./darwin-nixpkgs-deps.nix { pkgs = base; };
+          # Import Linux dependencies from the dedicated file
+          linuxDepsResult = import ./linux-nixpkgs-deps.nix {
+            pkgs = base;
+            inputs = allInputs;
+            supportedSystems = supportedSystems;
+            inherit buildType;
+          };
+
+          # ADR 0001: on Darwin, dependencies come from nixpkgs when their
+          # upstream pin matches, or from the nixpkgs recipe with the pinned
+          # source when it differs; libraries nixpkgs lacks keep the
+          # handwritten recipes below. The file's attributes shadow those
+          # recipes by name; Linux keeps them.
+          darwinDeps = import ./darwin-nixpkgs-deps.nix {
+            pkgs = base;
+            inputs = allInputs;
+          };
+
+          # Start with the Linux scope, then overlay Darwin deps if on Darwin
+          linuxScope = linuxDepsResult.scope;
+          finalScope = if base.stdenv.hostPlatform.isDarwin
+            then linuxScope // darwinDeps
+            else linuxScope;
         in
-        base.lib.makeScope base.newScope (
-          self:
-          let
-            callPackage = self.callPackage;
-          in
-          {
-            # Expose the scope to packages that take a `vpinPkgs` argument;
-            # the scope's callPackage resolves it automatically from `self`.
-            vpinPkgs = self;
-
-            # Shared description of the upstream Platform being built.
-            upstreamPlatform = callPackage ./platform.nix { inherit supportedSystems; };
-
-            bgfx = callPackage ./pkgs/bgfx {
-              bgfx-cmake = allInputs.bgfx-cmake;
-              bgfx-patch = allInputs.bgfx-patch;
-              inherit buildType;
-            };
-            bgfx-shaderc = callPackage ./pkgs/bgfx-shaderc {
-              bgfx-cmake = allInputs.bgfx-cmake;
-              bgfx-patch = allInputs.bgfx-patch;
-            };
-            openxr = callPackage ./pkgs/openxr { inputs = allInputs; inherit buildType; };
-            # Static, SHA-pinned copies of libs that also exist in nixpkgs.
-            # Same names as the nixpkgs versions, but the shadowing is
-            # confined to this scope, so unrelated packages are unaffected.
-            # On Darwin the exact-match ones resolve to nixpkgs. vpinball
-            # stages them into its third-party/ tree.
-            zlib = callPackage ./pkgs/zlib { inputs = allInputs; inherit buildType; };
-            libogg = callPackage ./pkgs/libogg { inputs = allInputs; inherit buildType; };
-            libopus = callPackage ./pkgs/libopus { inputs = allInputs; inherit buildType; };
-            opusfile = callPackage ./pkgs/opusfile { inputs = allInputs; inherit buildType; };
-            libmysofa = callPackage ./pkgs/libmysofa { inputs = allInputs; inherit buildType; };
-            libspatialaudio = callPackage ./pkgs/libspatialaudio { inputs = allInputs; inherit buildType; };
-            pinmame-data = callPackage ./pkgs/pinmame-data { inputs = allInputs; };
-            cargs = callPackage ./pkgs/cargs { inputs = allInputs; inherit buildType; };
-            freeimage = callPackage ./pkgs/freeimage { inputs = allInputs; inherit buildType; };
-            libaltsound = callPackage ./pkgs/libaltsound { inputs = allInputs; inherit buildType; };
-            libdmdutil = callPackage ./pkgs/libdmdutil { inputs = allInputs; inherit buildType; };
-            libwinevbs = callPackage ./pkgs/libwinevbs { inputs = allInputs; inherit buildType; };
-            libdof = callPackage ./pkgs/libdof { inputs = allInputs; inherit buildType; };
-            libframeutil = callPackage ./pkgs/libframeutil { inputs = allInputs; };
-            libpupdmd = callPackage ./pkgs/libpupdmd { inputs = allInputs; inherit buildType; };
-            libserum = callPackage ./pkgs/libserum { inputs = allInputs; inherit buildType; };
-            libzedmd = callPackage ./pkgs/libzedmd { inputs = allInputs; inherit buildType; };
-            pinmame = callPackage ./pkgs/pinmame { inputs = allInputs; inherit buildType; };
-            sockpp = callPackage ./pkgs/sockpp { inputs = allInputs; inherit buildType; };
-            libusb = callPackage ./pkgs/libusb { inputs = allInputs; };
-            # Second libusb instance for libdof/libftdi when their upstream
-            # pin diverges from libdmdutil's (identical store path when not).
-            libusbDof = callPackage ./pkgs/libusb {
-              inputs = allInputs // { libusb = allInputs.libusbDof; };
-            };
-            libvni = callPackage ./pkgs/libvni { inputs = allInputs; inherit buildType; };
-            libftdi = callPackage ./pkgs/libftdi { inputs = allInputs; inherit buildType; };
-            libserialport = callPackage ./pkgs/libserialport { inputs = allInputs; };
-            # Second libserialport instance for libdof when its upstream pin
-            # diverges from libzedmd's (identical store path when not).
-            libserialportDof = callPackage ./pkgs/libserialport {
-              inputs = allInputs // { libserialport = allInputs.libserialportDof; };
-            };
-            hidapi = callPackage ./pkgs/hidapi { inputs = allInputs; inherit buildType; };
-
-            # SDL has a lot of custom build options in upstream nixpkgs for audio and video stuff.
-            # If necessary to force support for wayland you can add a .override to these to enable waylandSupport
-            sdl3 = callPackage ./pkgs/sdl3 { inputs = allInputs; inherit buildType; };
-            sdl3-ttf = callPackage ./pkgs/sdl3-ttf { inputs = allInputs; inherit buildType; };
-            sdl3-image = callPackage ./pkgs/sdl3-image { inputs = allInputs; inherit buildType; };
-          }
-          // base.lib.optionalAttrs base.stdenv.hostPlatform.isDarwin darwinDeps
-        );
+        finalScope;
 
       # Plain nixpkgs: the custom vpinball packages are NOT applied as an
       # overlay here, so unrelated packages (chromium, ...) keep their
@@ -241,5 +190,41 @@
           };
         }
       );
-    };
-}
+
+      # Verify that dependencies build successfully for the current platform.
+      # This catches regressions when updating dependencies or nixpkgs.
+      # Builds the dependency set used by vpinball on each platform.
+      checks = forAllSystems (
+      system:
+      let
+      pkgs = pkgsFor.${system};
+
+      # Darwin: use darwin-nixpkgs-deps
+      darwinDeps = import ./darwin-nixpkgs-deps.nix {
+      inherit pkgs;
+      inputs = allInputs;
+      };
+
+      # Linux: use linux-nixpkgs-deps
+      linuxDepsResult = import ./linux-nixpkgs-deps.nix {
+      inherit pkgs;
+      inputs = allInputs;
+      supportedSystems = supportedSystems;
+      buildType = "Release";
+      };
+      linuxDeps = linuxDepsResult.filterDerivations linuxDepsResult.scope;
+
+      # Select dependency set based on platform
+      deps = if pkgs.stdenv.hostPlatform.isDarwin then darwinDeps else linuxDeps;
+
+        in
+        {
+        # Build all dependencies together to verify they compile
+        deps-build = pkgs.symlinkJoin {
+          name = "deps-build-check";
+          paths = builtins.attrValues deps;
+        };
+        }
+      );
+      };
+    }
