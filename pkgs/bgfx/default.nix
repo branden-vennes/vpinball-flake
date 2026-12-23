@@ -47,7 +47,10 @@ stdenv.mkDerivation {
     "-DBGFX_CONFIG_MULTITHREADED=ON"
     "-DBGFX_CONFIG_MAX_FRAME_BUFFERS=256"
     "-DCMAKE_BUILD_TYPE=${buildType}"
-  ];
+  ]
+  # Upstream's macos-arm64 script pins the architecture and deployment target
+  # for the bgfx build; Linux needs neither.
+  ++ upstreamPlatform.cmakeOsxFlags;
 
   installPhase = ''
     runHook preInstall
@@ -55,7 +58,7 @@ stdenv.mkDerivation {
     mkdir -p $out/lib
     mkdir -p $out/include
 
-    cp -a cmake/bgfx/libbgfx.so $out/lib
+    cp -a cmake/bgfx/libbgfx.${upstreamPlatform.libSuffix} $out/lib
     cp cmake/bimg/libbimg_encode.a $out/lib
 
     cp -r ../bgfx/include/bgfx $out/include
