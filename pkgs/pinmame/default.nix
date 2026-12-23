@@ -25,8 +25,8 @@ stdenv.mkDerivation {
   ];
 
   cmakeFlags = [
-    "-DPLATFORM=linux"
-    "-DARCH=x64"
+    "-DPLATFORM=${upstreamPlatform.os}"
+    "-DARCH=${upstreamPlatform.arch}"
     "-DBUILD_STATIC=OFF"
     "-DCMAKE_BUILD_TYPE=${buildType}"
     "-DPOST_BUILD_COPY_EXT_LIBS=OFF"

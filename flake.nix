@@ -213,6 +213,12 @@
       inherit (linuxDepsResult.scope) freeimage bgfx bgfx-shaderc;
       };
 
+      darwinPinballStack = {
+      inherit (linuxDepsResult.scope)
+      pinmame pinmame-data libwinevbs libaltsound libzedmd libframeutil
+      libdmdutil libserum libpupdmd libvni libftdi libdof cargs sockpp;
+      };
+
       # Linux: use linux-nixpkgs-deps
       linuxDepsResult = import ./linux-nixpkgs-deps.nix {
       inherit pkgs;
@@ -223,7 +229,7 @@
       linuxDeps = linuxDepsResult.filterDerivations linuxDepsResult.scope;
 
       # Select dependency set based on platform
-      deps = if pkgs.stdenv.hostPlatform.isDarwin then darwinGraphics // darwinDeps else linuxDeps;
+      deps = if pkgs.stdenv.hostPlatform.isDarwin then darwinPinballStack // darwinGraphics // darwinDeps else linuxDeps;
 
         in
         {

@@ -34,7 +34,8 @@ stdenv.mkDerivation {
     "-DLIBUSB_LIBRARIES=${lib.getLib vpinPkgs.libusbDof}/lib/libusb-1.0.${upstreamPlatform.libSuffix}"
     "-DCMAKE_BUILD_TYPE=Release"
     "-DCMAKE_BUILD_TYPE=${buildType}"
-  ];
+  ]
+  ++ upstreamPlatform.cmakeOsxFlags;
 
   meta = with lib; {
     description = "Library to talk to FTDI chips (jsm174 fork used by libdof)";
