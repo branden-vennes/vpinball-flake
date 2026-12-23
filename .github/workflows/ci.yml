@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - macos-aarch64-darwin
+  pull_request:
   workflow_dispatch:
     inputs:
       base_ref:
@@ -28,7 +29,7 @@ jobs:
 
       - name: Compare x86_64-linux derivation paths
         env:
-          BASE_REF: ${{ inputs.base_ref || 'main' }}
+          BASE_REF: ${{ inputs.base_ref || github.base_ref || 'main' }}
         run: ./scripts/check-linux-derivations.sh "$BASE_REF"
 
   macos:
