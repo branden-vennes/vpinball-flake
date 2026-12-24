@@ -11,7 +11,7 @@ let
   platform = vpinPkgs.upstreamPlatform;
   isLinux = platform.isLinux;
 in
-stdenv.mkDerivation {
+stdenv.mkDerivation ({
   pname = "vpinball";
   # Version reflects the pinned upstream commit, e.g. "unstable-1a2b3c".
   version = "unstable-${lib.strings.substring 0 6 inputs.vpinball.rev}";
@@ -167,3 +167,20 @@ stdenv.mkDerivation {
     mainProgram = "VPinballX";
   };
 }
+# On macOS, CMake always assembles VPinballX_<RENDERER>.app (upstream's macos
+# layout: executable in Contents/MacOS, plugins in Contents/PlugIns). This
+# stage installs the bare executable from inside the bundle; proper bundle
+# packaging (Info.plist, icon, resources, nix run) is ticket 08. The attribute
+# is absent on Linux so its derivation is unchanged.
+// lib.optionalAttrs platform.isDarwin {
+  installPhase = ''
+    runHook preInstall
+
+    mkdir -p $out/bin
+
+    cp VPinballX_*.app/Contents/MacOS/VPinballX_* $out/bin/VPinballX
+
+    runHook postInstall
+  '';
+}
+)
