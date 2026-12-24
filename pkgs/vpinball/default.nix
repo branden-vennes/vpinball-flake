@@ -169,9 +169,10 @@ stdenv.mkDerivation ({
 }
 # On macOS, CMake always assembles VPinballX_<RENDERER>.app (upstream's macos
 # layout: executable in Contents/MacOS, plugins in Contents/PlugIns). This
-# stage installs the bare executable from inside the bundle; proper bundle
-# packaging (Info.plist, icon, resources, nix run) is ticket 08. The attribute
-# is absent on Linux so its derivation is unchanged.
+# stage installs the bare executable from inside the bundle; the Linux phase's
+# assets/scripts/docs/plugins copies have no Darwin counterpart at this stage,
+# and proper bundle packaging (Info.plist, icon, resources, nix run) is
+# ticket 08. The attribute is absent on Linux so its derivation is unchanged.
 // lib.optionalAttrs platform.isDarwin {
   installPhase = ''
     runHook preInstall
@@ -182,5 +183,4 @@ stdenv.mkDerivation ({
 
     runHook postInstall
   '';
-}
-)
+})
