@@ -66,20 +66,6 @@ let
     sdl3-image
   ]);
 
-  baseCmakeFlags = [
-    "-DPLATFORM=${platform.os}"
-    "-DARCH=${platform.arch}"
-    "-DBUILD_SHARED=OFF"
-    "-DPOST_BUILD_COPY_EXT_LIBS=OFF"
-  ]
-  # x64 only: arm64 has no SSSE3.
-  ++ lib.optionals (platform.arch == "x64") [
-    "-DCMAKE_CXX_FLAGS=-mssse3"
-  ]
-  ++ [
-    "-DCMAKE_BUILD_TYPE=${buildType}"
-  ];
-
   # Darwin only: several dependencies (freeimage, libwinevbs, bgfx and the
   # plugin-linked pinball/DMD libraries) carry @rpath install names, and
   # upstream's CMake gives the bundle a single @executable_path/../Frameworks
@@ -89,8 +75,20 @@ let
   # exports list attributes as a space-joined string and the cmake hook
   # re-splits it, shredding space-containing values. They go through
   # cmakeFlagsArray in postPatch instead (a bash array the cmake hook
-  # concatenates verbatim). Empty on Linux, so its derivation is unchanged.
-  rpathDirs = map (dep: "${lib.getLib dep}/lib") buildInputs;
+  # concatenates verbatim). Only the Darwin splice below uses them, so the
+  # Linux derivation is unchanged.
+  # Tool/data inputs have no lib directory; excluding them keeps the binaries
+  # from carrying store references to build-only packages for rpaths that
+  # would never resolve anything anyway.
+  rpathInputs =
+    builtins.filter
+      (dep: !builtins.elem (dep.pname or dep.name or "") [
+        "nasm"
+        "bgfx-shaderc"
+        "pinmame-data"
+      ])
+      buildInputs;
+  rpathDirs = map (dep: "${lib.getLib dep}/lib") rpathInputs;
   rpathLinkerFlagString =
     lib.concatMapStringsSep " " (dir: "-Wl,-rpath,${dir}") rpathDirs;
 in
@@ -159,7 +157,19 @@ stdenv.mkDerivation ({
     runHook postPreConfigure
   '';
 
-  cmakeFlags = baseCmakeFlags;
+  cmakeFlags = [
+    "-DPLATFORM=${platform.os}"
+    "-DARCH=${platform.arch}"
+    "-DBUILD_SHARED=OFF"
+    "-DPOST_BUILD_COPY_EXT_LIBS=OFF"
+  ]
+  # x64 only: arm64 has no SSSE3.
+  ++ lib.optionals (platform.arch == "x64") [
+    "-DCMAKE_CXX_FLAGS=-mssse3"
+  ]
+  ++ [
+    "-DCMAKE_BUILD_TYPE=${buildType}"
+  ];
 
   installPhase = ''
     runHook preInstall
@@ -196,9 +206,7 @@ stdenv.mkDerivation ({
 # rpathLinkerFlagString above). The attribute is absent on Linux so its
 # derivation is unchanged.
 // lib.optionalAttrs platform.isDarwin {
-  # Eval'd before CMake configure; appends the store rpaths to
-  # cmakeFlagsArray, which the cmake hook concatenates into its invocation
-  # verbatim (see rpathLinkerFlagString above).
+  # Runs before CMake configure; appends the store rpath flags (see above).
   postPatch = ''
     cmakeFlagsArray+=(
       "-DCMAKE_EXE_LINKER_FLAGS=${rpathLinkerFlagString}"
@@ -217,9 +225,10 @@ stdenv.mkDerivation ({
     # to it: NSBundle identifies the main bundle from the path the process was
     # exec'd with, and a symlinked path has no .app/Contents/MacOS component,
     # which makes SDL_GetBasePath (and with it the asset/plugin lookup) fall
-    # back to the bin directory.
-    app="$(echo "$out"/VPinballX_*.app)"
-    printf '#!/bin/sh\nexec "%s/Contents/MacOS/VPinballX_BGFX" "$@"\n' "$app" > $out/bin/VPinballX
+    # back to the bin directory. The exe is located by the same glob as the
+    # bundle, so a renderer change cannot leave the wrapper dangling.
+    vpx_exe="$(echo "$out"/VPinballX_*.app/Contents/MacOS/VPinballX_*)"
+    printf '#!/bin/sh\nexec "%s" "$@"\n' "$vpx_exe" > $out/bin/VPinballX
     chmod +x $out/bin/VPinballX
 
     runHook postInstall
