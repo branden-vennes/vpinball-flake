@@ -10,20 +10,9 @@
 let
   platform = vpinPkgs.upstreamPlatform;
   isLinux = platform.isLinux;
-in
-stdenv.mkDerivation ({
-  pname = "vpinball";
-  # Version reflects the pinned upstream commit, e.g. "unstable-1a2b3c".
-  version = "unstable-${lib.strings.substring 0 6 inputs.vpinball.rev}";
 
-  src = inputs.vpinball;
-
-  nativeBuildInputs = with pkgs; [
-    pkg-config
-    bison
-    cmake
-  ];
-
+  # Lifted out of the derivation so the Darwin rpath flags below derive their
+  # directories from the same list; the evaluated values are unchanged.
   buildInputs = (with pkgs; [
     # vpinball upstream is using a SHA that is pinned around v7
     # If the vpinball updates to v8 this should be updated.
@@ -77,6 +66,49 @@ stdenv.mkDerivation ({
     sdl3-image
   ]);
 
+  baseCmakeFlags = [
+    "-DPLATFORM=${platform.os}"
+    "-DARCH=${platform.arch}"
+    "-DBUILD_SHARED=OFF"
+    "-DPOST_BUILD_COPY_EXT_LIBS=OFF"
+  ]
+  # x64 only: arm64 has no SSSE3.
+  ++ lib.optionals (platform.arch == "x64") [
+    "-DCMAKE_CXX_FLAGS=-mssse3"
+  ]
+  ++ [
+    "-DCMAKE_BUILD_TYPE=${buildType}"
+  ];
+
+  # Darwin only: several dependencies (freeimage, libwinevbs, bgfx and the
+  # plugin-linked pinball/DMD libraries) carry @rpath install names, and
+  # upstream's CMake gives the bundle a single @executable_path/../Frameworks
+  # rpath that only resolves inside a bundle layout. Embed the store library
+  # directories as rpaths at link time so @rpath dependencies resolve from the
+  # Nix store. These flags cannot travel as cmakeFlags list elements: Nix
+  # exports list attributes as a space-joined string and the cmake hook
+  # re-splits it, shredding space-containing values. They go through
+  # cmakeFlagsArray in postPatch instead (a bash array the cmake hook
+  # concatenates verbatim). Empty on Linux, so its derivation is unchanged.
+  rpathDirs = map (dep: "${lib.getLib dep}/lib") buildInputs;
+  rpathLinkerFlagString =
+    lib.concatMapStringsSep " " (dir: "-Wl,-rpath,${dir}") rpathDirs;
+in
+stdenv.mkDerivation ({
+  pname = "vpinball";
+  # Version reflects the pinned upstream commit, e.g. "unstable-1a2b3c".
+  version = "unstable-${lib.strings.substring 0 6 inputs.vpinball.rev}";
+
+  src = inputs.vpinball;
+
+  nativeBuildInputs = with pkgs; [
+    pkg-config
+    bison
+    cmake
+  ];
+
+  inherit buildInputs;
+
   hardeningDisable = [ "format" ];
 
   # Upstream's platforms/<platform>/external.sh normally downloads and builds
@@ -127,19 +159,7 @@ stdenv.mkDerivation ({
     runHook postPreConfigure
   '';
 
-  cmakeFlags = [
-    "-DPLATFORM=${platform.os}"
-    "-DARCH=${platform.arch}"
-    "-DBUILD_SHARED=OFF"
-    "-DPOST_BUILD_COPY_EXT_LIBS=OFF"
-  ]
-  # x64 only: arm64 has no SSSE3.
-  ++ lib.optionals (platform.arch == "x64") [
-    "-DCMAKE_CXX_FLAGS=-mssse3"
-  ]
-  ++ [
-    "-DCMAKE_BUILD_TYPE=${buildType}"
-  ];
+  cmakeFlags = baseCmakeFlags;
 
   installPhase = ''
     runHook preInstall
@@ -168,18 +188,39 @@ stdenv.mkDerivation ({
   };
 }
 # On macOS, CMake always assembles VPinballX_<RENDERER>.app (upstream's macos
-# layout: executable in Contents/MacOS, plugins in Contents/PlugIns). This
-# stage installs the bare executable from inside the bundle; the Linux phase's
-# assets/scripts/docs/plugins copies have no Darwin counterpart at this stage,
-# and proper bundle packaging (Info.plist, icon, resources, nix run) is
-# ticket 08. The attribute is absent on Linux so its derivation is unchanged.
+# layout: executable in Contents/MacOS, plugins in Contents/PlugIns, resources
+# and icon in Contents/Resources). This stage installs the bundle as the main
+# output and exposes bin/VPinballX (an exec wrapper, see installPhase), so nix
+# run works and the bundle can be copied to Applications. Dynamic libraries
+# resolve from the Nix store via the rpaths embedded at link time (see
+# rpathLinkerFlagString above). The attribute is absent on Linux so its
+# derivation is unchanged.
 // lib.optionalAttrs platform.isDarwin {
+  # Eval'd before CMake configure; appends the store rpaths to
+  # cmakeFlagsArray, which the cmake hook concatenates into its invocation
+  # verbatim (see rpathLinkerFlagString above).
+  postPatch = ''
+    cmakeFlagsArray+=(
+      "-DCMAKE_EXE_LINKER_FLAGS=${rpathLinkerFlagString}"
+      "-DCMAKE_MODULE_LINKER_FLAGS=${rpathLinkerFlagString}"
+    )
+  '';
+
   installPhase = ''
     runHook preInstall
 
     mkdir -p $out/bin
 
-    cp VPinballX_*.app/Contents/MacOS/VPinballX_* $out/bin/VPinballX
+    cp -a VPinballX_*.app $out/
+
+    # bin/VPinballX execs the executable inside the bundle instead of symlinking
+    # to it: NSBundle identifies the main bundle from the path the process was
+    # exec'd with, and a symlinked path has no .app/Contents/MacOS component,
+    # which makes SDL_GetBasePath (and with it the asset/plugin lookup) fall
+    # back to the bin directory.
+    app="$(echo "$out"/VPinballX_*.app)"
+    printf '#!/bin/sh\nexec "%s/Contents/MacOS/VPinballX_BGFX" "$@"\n' "$app" > $out/bin/VPinballX
+    chmod +x $out/bin/VPinballX
 
     runHook postInstall
   '';
