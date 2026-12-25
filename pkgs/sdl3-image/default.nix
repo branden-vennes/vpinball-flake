@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   vpinPkgs,
@@ -34,6 +35,6 @@ stdenv.mkDerivation {
     description = "SDL3 image file loading library";
     homepage = "https://github.com/libsdl-org/SDL_image";
     license = licenses.zlib;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

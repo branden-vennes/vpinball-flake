@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   vpinPkgs,
@@ -42,7 +43,7 @@ stdenv.mkDerivation {
     description = "Cross-platform library for performing DMD tasks used by vpinball";
     homepage = "https://github.com/vpinball/libdmdutil";
     license = licenses.gpl3Plus;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 
 }

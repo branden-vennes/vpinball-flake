@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   inputs,
@@ -26,6 +27,6 @@ stdenv.mkDerivation {
     description = "zlib compression library (static, SHA pinned by vpinball upstream)";
     homepage = "https://github.com/madler/zlib";
     license = licenses.zlib;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

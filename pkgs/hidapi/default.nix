@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   inputs,
@@ -15,8 +16,9 @@ stdenv.mkDerivation {
     cmake
   ];
 
-  buildInputs = with pkgs; [
-    systemd # for libudev
+  # udev (from systemd) is only an input on Linux.
+  buildInputs = lib.optionals upstreamPlatform.isLinux [
+    pkgs.systemd
   ];
 
   cmakeFlags = [
@@ -28,7 +30,7 @@ stdenv.mkDerivation {
     description = "Cross-platform library for USB and Bluetooth HID-class device access";
     homepage = "https://github.com/libusb/hidapi";
     license = licenses.bsd3;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 
 }

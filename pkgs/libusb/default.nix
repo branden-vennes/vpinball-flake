@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   inputs,
@@ -17,8 +18,9 @@ stdenv.mkDerivation {
     libtool
   ];
 
-  buildInputs = with pkgs; [
-    systemd # for libudev
+  # udev (from systemd) is only an input on Linux.
+  buildInputs = lib.optionals upstreamPlatform.isLinux [
+    pkgs.systemd
   ];
 
   preConfigure = "./autogen.sh";
@@ -37,7 +39,7 @@ stdenv.mkDerivation {
     description = "Cross-platform user-mode USB device access library";
     homepage = "https://github.com/libusb/libusb";
     license = licenses.lgpl21Plus;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 
 }

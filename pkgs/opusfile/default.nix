@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   vpinPkgs,
@@ -33,6 +34,6 @@ stdenv.mkDerivation {
     description = "Opus file decoding library (static, SHA pinned by vpinball upstream)";
     homepage = "https://github.com/xiph/opusfile";
     license = licenses.bsdOriginal;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

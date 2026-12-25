@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   vpinPkgs,
@@ -32,6 +33,6 @@ stdenv.mkDerivation {
     description = "SDL3 TrueType font rendering library";
     homepage = "https://github.com/libsdl-org/SDL_ttf";
     license = licenses.zlib;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

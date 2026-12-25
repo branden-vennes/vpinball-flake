@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   inputs,
@@ -33,7 +34,7 @@ stdenv.mkDerivation {
     description = "Minimal cross-platform shared library for accessing serial ports";
     homepage = "https://github.com/sigrokproject/libserialport";
     license = licenses.lgpl3Plus;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 
 }

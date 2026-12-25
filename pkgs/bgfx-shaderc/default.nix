@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   bgfx-cmake,
@@ -25,13 +26,14 @@ stdenv.mkDerivation {
     cmake
   ];
 
-  buildInputs = with pkgs; [
+  # X11, Wayland and GL are only inputs on Linux.
+  buildInputs = lib.optionals upstreamPlatform.isLinux (with pkgs; [
     libX11
     libxcb
     libGLU
     wayland
     libglvnd
-  ];
+  ]);
 
   cmakeFlags = [
     "-DBGFX_LIBRARY_TYPE=SHARED"
@@ -57,6 +59,6 @@ stdenv.mkDerivation {
     description = "bgfx shader compiler host tool (shaderc) used by vpinball to compile embedded shaders";
     homepage = "https://github.com/bkaradzic/bgfx.cmake";
     license = licenses.bsd2;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

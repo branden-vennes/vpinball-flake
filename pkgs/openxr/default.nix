@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenv,
   pkgs,
   inputs,
@@ -18,10 +19,11 @@ stdenv.mkDerivation {
     python3
   ];
 
-  buildInputs = with pkgs; [
-    # xlib presentation backend (the loader default) requires X11 headers
+  # xlib presentation backend (the loader default) requires X11 headers,
+  # which are only an input on Linux.
+  buildInputs = lib.optionals upstreamPlatform.isLinux (with pkgs; [
     libx11
-  ];
+  ]);
 
   cmakeFlags = [
     "-DBUILD_WITH_SYSTEM_JSONCPP=OFF"
@@ -44,6 +46,6 @@ stdenv.mkDerivation {
     description = "OpenXR SDK runtime loader (SHA pinned by vpinball upstream)";
     homepage = "https://github.com/KhronosGroup/OpenXR-SDK-Source";
     license = licenses.asl20;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }

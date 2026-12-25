@@ -1,5 +1,6 @@
 {
   lib,
+  upstreamPlatform,
   stdenvNoCC,
   inputs,
 }:
@@ -32,6 +33,6 @@ stdenvNoCC.mkDerivation {
     description = "PinMAME machine data (memory maps and game definitions)";
     homepage = "https://github.com/vpinball/pinmame-game-defs";
     license = licenses.unfreeRedistributable;
-    platforms = platforms.linux;
+    platforms = upstreamPlatform.metaPlatforms;
   };
 }
