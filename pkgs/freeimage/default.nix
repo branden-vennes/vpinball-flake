@@ -6,6 +6,15 @@
   inputs,
   buildType ? "Release",
 }:
+let
+  # The shared-library file names the Platform produces. Linux keeps its brace
+  # pattern (libfreeimage.so plus versioned siblings); macOS puts the version
+  # before the suffix, so the glob matches every versioned name.
+  sharedLibs =
+    if upstreamPlatform.isDarwin
+    then upstreamPlatform.sharedLibGlob "libfreeimage"
+    else "libfreeimage.{so,so.*}";
+in
 stdenv.mkDerivation {
   name = "freeimage";
 
@@ -16,8 +25,8 @@ stdenv.mkDerivation {
   ];
 
   cmakeFlags = [
-    "-DPLATFORM=linux"
-    "-DARCH=x64"
+    "-DPLATFORM=${upstreamPlatform.os}"
+    "-DARCH=${upstreamPlatform.arch}"
     "-DBUILD_STATIC=OFF"
     "-DCMAKE_BUILD_TYPE=${buildType}"
   ];
@@ -26,7 +35,7 @@ stdenv.mkDerivation {
     runHook preInstall
 
     mkdir -p $out/lib
-    cp libfreeimage.{so,so.*} $out/lib
+    cp ${sharedLibs} $out/lib
 
     mkdir -p $out/include
     cp ../Source/FreeImage.h $out/include/

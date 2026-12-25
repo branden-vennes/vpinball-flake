@@ -205,6 +205,14 @@
       inputs = allInputs;
       };
 
+      # The handwritten graphics stack builds from the same recipes on both
+      # platforms (ADR 0001 rule 3: forks and vpinball-specific builds stay
+      # handwritten), so the Darwin deps build covers it too. darwinDeps wins
+      # if it ever grows an override for one of these names.
+      darwinGraphics = {
+      inherit (linuxDepsResult.scope) freeimage bgfx bgfx-shaderc;
+      };
+
       # Linux: use linux-nixpkgs-deps
       linuxDepsResult = import ./linux-nixpkgs-deps.nix {
       inherit pkgs;
@@ -215,7 +223,7 @@
       linuxDeps = linuxDepsResult.filterDerivations linuxDepsResult.scope;
 
       # Select dependency set based on platform
-      deps = if pkgs.stdenv.hostPlatform.isDarwin then darwinDeps else linuxDeps;
+      deps = if pkgs.stdenv.hostPlatform.isDarwin then darwinGraphics // darwinDeps else linuxDeps;
 
         in
         {

@@ -38,7 +38,7 @@ flake.nix (allInputs = inputs // upstreamSources)
     └── devShells.default
 ```
 
-**Darwin (in progress):** on `aarch64-darwin`, dependencies whose upstream pin equals the locked nixpkgs version resolve to nixpkgs instead of `pkgs/*`, and dependencies whose pin differs use the nixpkgs recipe with the source overridden to the pin (`darwin-nixpkgs-deps.nix`, ADR 0001); `cargs` and `sockpp`, which nixpkgs lacks, keep the handwritten recipes. Linux keeps the pinned recipes, and the rest of this skill describes the Linux build. Per-platform facts (command-line `PLATFORM`/`ARCH`, library suffix) live in `platform.nix`.
+**Darwin (in progress):** on `aarch64-darwin`, dependencies whose upstream pin equals the locked nixpkgs version resolve to nixpkgs instead of `pkgs/*`, and dependencies whose pin differs use the nixpkgs recipe with the source overridden to the pin (`darwin-nixpkgs-deps.nix`, ADR 0001); `cargs` and `sockpp`, which nixpkgs lacks, and the graphics stack (freeimage, bgfx, bgfx-shaderc), which are forks or vpinball-specific, keep the handwritten recipes. Linux keeps the pinned recipes, and the rest of this skill describes the Linux build. Per-platform facts (command-line `PLATFORM`/`ARCH`, library suffix, the CMake arch/deployment-target flags upstream's macOS scripts pass) live in `platform.nix`.
 
 ### Key Differences from Upstream
 
