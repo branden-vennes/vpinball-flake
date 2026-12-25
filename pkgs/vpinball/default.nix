@@ -99,9 +99,9 @@ stdenv.mkDerivation {
     cp ${lib.getStatic vpinPkgs.zlib}/lib/libz.a third-party/build-libs/${platform.name}/
     cp ${lib.getStatic vpinPkgs.libogg}/lib/libogg.a third-party/build-libs/${platform.name}/
     cp ${lib.getStatic vpinPkgs.libopus}/lib/libopus.a third-party/build-libs/${platform.name}/
-    cp ${vpinPkgs.opusfile}/lib/libopusfile.a third-party/build-libs/${platform.name}/
+    cp ${lib.getStatic vpinPkgs.opusfile}/lib/libopusfile.a third-party/build-libs/${platform.name}/
     cp ${lib.getStatic vpinPkgs.libmysofa}/lib/libmysofa.a third-party/build-libs/${platform.name}/
-    cp ${vpinPkgs.libspatialaudio}/lib/libspatialaudio.a third-party/build-libs/${platform.name}/
+    cp ${lib.getStatic vpinPkgs.libspatialaudio}/lib/libspatialaudio.a third-party/build-libs/${platform.name}/
 
     # OpenXR runtime loader (linked from third-party/runtime-libs/${platform.name})
     mkdir -p third-party/runtime-libs/${platform.name}
@@ -113,9 +113,9 @@ stdenv.mkDerivation {
     # The pinned opus/opusfile installs under include/opus/; upstream
     # flattens these into third-party/include/ (miniaudio includes <opusfile.h>)
     cp ${lib.getDev vpinPkgs.libopus}/include/opus/*.h third-party/include/
-    cp ${vpinPkgs.opusfile}/include/opus/opusfile.h third-party/include/
+    cp ${lib.getDev vpinPkgs.opusfile}/include/opus/opusfile.h third-party/include/
     cp ${lib.getDev vpinPkgs.libmysofa}/include/mysofa.h ${lib.getDev vpinPkgs.libmysofa}/include/mysofa_export.h third-party/include/
-    cp -r ${vpinPkgs.libspatialaudio}/include/spatialaudio third-party/include/
+    cp -r ${lib.getDev vpinPkgs.libspatialaudio}/include/spatialaudio third-party/include/
     mkdir -p third-party/include/openxr
     cp ${lib.getDev vpinPkgs.openxr}/include/openxr/*.h third-party/include/openxr/
 

@@ -30,8 +30,8 @@ stdenv.mkDerivation {
     "-DFTDI_EEPROM=OFF"
     "-DEXAMPLES=OFF"
     "-DSTATICLIBS=OFF"
-    "-DLIBUSB_INCLUDE_DIR=${vpinPkgs.libusbDof}/include/libusb-1.0"
-    "-DLIBUSB_LIBRARIES=${vpinPkgs.libusbDof}/lib/libusb-1.0.so"
+    "-DLIBUSB_INCLUDE_DIR=${lib.getDev vpinPkgs.libusbDof}/include/libusb-1.0"
+    "-DLIBUSB_LIBRARIES=${lib.getLib vpinPkgs.libusbDof}/lib/libusb-1.0.${upstreamPlatform.libSuffix}"
     "-DCMAKE_BUILD_TYPE=Release"
     "-DCMAKE_BUILD_TYPE=${buildType}"
   ];
