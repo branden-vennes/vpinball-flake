@@ -6,7 +6,7 @@
   inputs,
   buildType ? "Release",
 }:
-stdenv.mkDerivation {
+stdenv.mkDerivation ({
   name = "libwinevbs";
 
   src = inputs.libwinevbs;
@@ -20,10 +20,12 @@ stdenv.mkDerivation {
   #];
 
   cmakeFlags = [
-    "-DPLATFORM=linux"
-    "-DARCH=x64"
+    "-DPLATFORM=${upstreamPlatform.os}"
+    "-DARCH=${upstreamPlatform.arch}"
     "-DPOST_BUILD_COPY_EXT_LIBS=OFF"
     "-DCMAKE_BUILD_TYPE=${buildType}"
+  ]
+  ++ lib.optionals upstreamPlatform.isLinux [
     "-DCMAKE_C_FLAGS=-Wno-format-security"
   ];
 
@@ -33,7 +35,7 @@ stdenv.mkDerivation {
     mkdir -p $out/include/libwinevbs
     mkdir -p $out/lib
 
-    cp -a libwinevbs.so* $out/lib
+    cp -a ${upstreamPlatform.sharedLibGlob "libwinevbs"} $out/lib
     cp -r ../include/* $out/include/libwinevbs/
     cp -r ../wine/include/* $out/include/
     cp -r ../atl/include/* $out/include/
@@ -49,5 +51,14 @@ stdenv.mkDerivation {
     license = with licenses; [ lgpl21Only gpl2Only ];
     platforms = upstreamPlatform.metaPlatforms;
   };
-
 }
+# Apple's <locale.h> does not declare locale_t/uselocale/newlocale; they
+# live in <xlocale.h>, but windef.h's __LIBWINEVBS__ shim assumes the glibc
+# layout. The xlocale.h file must be included on Apple; the patched header is installed, so
+# consumers of this derivation get the fix too. The attribute is absent on
+# Linux so its derivation is unchanged.
+// lib.optionalAttrs upstreamPlatform.isDarwin {
+  postPatch = ''
+    sed -i 's|#include <locale.h>|#ifdef __APPLE__\n#include <xlocale.h>\n#endif\n#include <locale.h>|' wine/include/windef.h
+  '';
+})

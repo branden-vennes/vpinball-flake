@@ -7,6 +7,12 @@
   inputs,
   buildType ? "Release",
 }:
+let
+  sharedLibs =
+    if upstreamPlatform.isDarwin
+    then upstreamPlatform.sharedLibGlob "libvni"
+    else "libvni.{so,so.*}";
+in
 stdenv.mkDerivation {
   name = "libvni";
 
@@ -20,8 +26,8 @@ stdenv.mkDerivation {
   ]);
 
   cmakeFlags = [
-    "-DPLATFORM=linux"
-    "-DARCH=x64"
+    "-DPLATFORM=${upstreamPlatform.os}"
+    "-DARCH=${upstreamPlatform.arch}"
     "-DBUILD_STATIC=OFF"
     "-DBUILD_SHARED=ON"
     "-DCMAKE_BUILD_TYPE=${buildType}"
@@ -33,7 +39,7 @@ stdenv.mkDerivation {
     mkdir -p $out/lib
     mkdir -p $out/include
     cp ../src/vni.h $out/include
-    cp libvni.{so,so.*} $out/lib
+    cp ${sharedLibs} $out/lib
 
     runHook postInstall
   '';

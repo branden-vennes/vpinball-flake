@@ -27,8 +27,10 @@ rec {
 
   # CMake flags pinning the target architecture and macOS deployment target,
   # exactly as upstream's macos-arm64 scripts pass them. The vpinball-style
-  # libraries (freeimage, pinmame, ...) set both inside their own CMake from
-  # PLATFORM/ARCH, so they do not take this list. Empty on Linux.
+  # libraries (freeimage, pinmame, libdof, ...) set the architecture inside
+  # their own CMake from PLATFORM/ARCH, so they do not take this list;
+  # freeimage and pinmame additionally set the deployment target there.
+  # Empty on Linux.
   cmakeOsxFlags = lib.optionals hostIsDarwin [
     "-DCMAKE_OSX_ARCHITECTURES=${arch}"
     "-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0"

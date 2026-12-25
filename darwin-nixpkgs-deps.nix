@@ -6,10 +6,10 @@
 #   2. Pin differs: take the nixpkgs recipe and override its source to the
 #      pinned commit.
 #   3. No nixpkgs equivalent: keep the handwritten recipe in pkgs/ (forks and
-#      vpinball-specific builds: cargs, sockpp and the graphics stack
-#      freeimage/bgfx/bgfx-shaderc). flake.nix's darwinGraphics adds the
-#      graphics trio to the Darwin deps-build check; cargs and sockpp are not
-#      covered there yet.
+#      vpinball-specific builds: cargs, sockpp, the graphics stack
+#      freeimage/bgfx/bgfx-shaderc, and the pinball/DMD stack). flake.nix's
+#      darwinGraphics and darwinPinballStack add them to the Darwin deps-build
+#      check.
 #
 # Entries are unmodified nixpkgs packages unless noted. Each deviation is
 # recorded here and on the ticket that introduced it. Everything here is
