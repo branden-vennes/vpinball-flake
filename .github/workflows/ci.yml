@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - macos-aarch64-darwin
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      base_ref:
+        description: Branch, tag, or commit to use as the merge base for the Linux comparison
+        required: false
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  linux-derivations:
+    name: Linux regression guard (x86_64-linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: cachix/install-nix-action@v32.1.1
+
+      - name: Compare x86_64-linux derivation paths
+        env:
+          BASE_REF: ${{ inputs.base_ref || github.base_ref || 'main' }}
+        run: ./scripts/check-linux-derivations.sh "$BASE_REF"
+
+  macos:
+    name: macOS build (aarch64-darwin)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v32.1.1
+
+      - name: Evaluate flake outputs
+        run: nix flake check --extra-experimental-features 'nix-command flakes' --no-build --all-systems
+
+      - name: Evaluate aarch64-darwin legacy packages
+        run: >-
+          nix eval --extra-experimental-features 'nix-command flakes' --json
+          .#legacyPackages.aarch64-darwin --apply 'x: builtins.deepSeq x true'
+
+      - name: Build vpinball (Release)
+        run: nix build --extra-experimental-features 'nix-command flakes' .#vpinball --no-link --print-build-logs
