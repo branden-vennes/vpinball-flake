@@ -83,6 +83,10 @@ stdenv.mkDerivation {
   # these into the third-party/ staging tree. In Nix each is a separate
   # derivation; stage them into the (writable) workspace to mirror that layout.
   # Note: $PWD, not $src — the store path is read-only.
+  #
+  # nixpkgs packages on Darwin split headers (dev) and static libs (static)
+  # into separate outputs; the lib.get* helpers fall back to the derivation
+  # itself for the single-output pinned recipes.
   preConfigure = ''
     runHook prePreConfigure
 
@@ -92,28 +96,28 @@ stdenv.mkDerivation {
 
     # Static libs linked by name from third-party/build-libs/${platform.name}
     mkdir -p third-party/build-libs/${platform.name}
-    cp ${vpinPkgs.zlib}/lib/libz.a third-party/build-libs/${platform.name}/
-    cp ${vpinPkgs.libogg}/lib/libogg.a third-party/build-libs/${platform.name}/
-    cp ${vpinPkgs.libopus}/lib/libopus.a third-party/build-libs/${platform.name}/
+    cp ${lib.getStatic vpinPkgs.zlib}/lib/libz.a third-party/build-libs/${platform.name}/
+    cp ${lib.getStatic vpinPkgs.libogg}/lib/libogg.a third-party/build-libs/${platform.name}/
+    cp ${lib.getStatic vpinPkgs.libopus}/lib/libopus.a third-party/build-libs/${platform.name}/
     cp ${vpinPkgs.opusfile}/lib/libopusfile.a third-party/build-libs/${platform.name}/
-    cp ${vpinPkgs.libmysofa}/lib/libmysofa.a third-party/build-libs/${platform.name}/
+    cp ${lib.getStatic vpinPkgs.libmysofa}/lib/libmysofa.a third-party/build-libs/${platform.name}/
     cp ${vpinPkgs.libspatialaudio}/lib/libspatialaudio.a third-party/build-libs/${platform.name}/
 
     # OpenXR runtime loader (linked from third-party/runtime-libs/${platform.name})
     mkdir -p third-party/runtime-libs/${platform.name}
-    cp -a ${vpinPkgs.openxr}/lib/${platform.sharedLibGlob "libopenxr_loader"} third-party/runtime-libs/${platform.name}/
+    cp -a ${lib.getLib vpinPkgs.openxr}/lib/${platform.sharedLibGlob "libopenxr_loader"} third-party/runtime-libs/${platform.name}/
 
     # Headers expected under third-party/include/
-    cp -r ${vpinPkgs.zlib}/include/. third-party/include/
-    cp -r ${vpinPkgs.libogg}/include/ogg third-party/include/
+    cp -r ${lib.getDev vpinPkgs.zlib}/include/. third-party/include/
+    cp -r ${lib.getDev vpinPkgs.libogg}/include/ogg third-party/include/
     # The pinned opus/opusfile installs under include/opus/; upstream
     # flattens these into third-party/include/ (miniaudio includes <opusfile.h>)
-    cp ${vpinPkgs.libopus}/include/opus/*.h third-party/include/
+    cp ${lib.getDev vpinPkgs.libopus}/include/opus/*.h third-party/include/
     cp ${vpinPkgs.opusfile}/include/opus/opusfile.h third-party/include/
-    cp ${vpinPkgs.libmysofa}/include/mysofa.h ${vpinPkgs.libmysofa}/include/mysofa_export.h third-party/include/
+    cp ${lib.getDev vpinPkgs.libmysofa}/include/mysofa.h ${lib.getDev vpinPkgs.libmysofa}/include/mysofa_export.h third-party/include/
     cp -r ${vpinPkgs.libspatialaudio}/include/spatialaudio third-party/include/
     mkdir -p third-party/include/openxr
-    cp ${vpinPkgs.openxr}/include/openxr/*.h third-party/include/openxr/
+    cp ${lib.getDev vpinPkgs.openxr}/include/openxr/*.h third-party/include/openxr/
 
     # PinMAME machine data, shipped with the pinmame plugin as default data
     mkdir -p third-party/memmaps third-party/gamedefs

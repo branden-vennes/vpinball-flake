@@ -38,6 +38,8 @@ flake.nix (allInputs = inputs // upstreamSources)
     └── devShells.default
 ```
 
+**Darwin (in progress):** on `aarch64-darwin`, dependencies whose upstream pin equals the locked nixpkgs version resolve to nixpkgs instead of `pkgs/*` (`darwin-nixpkgs-deps.nix`, ADR 0001). Linux keeps the pinned recipes, and the rest of this skill describes the Linux build. Per-platform facts (command-line `PLATFORM`/`ARCH`, library suffix) live in `platform.nix`.
+
 ### Key Differences from Upstream
 
 | Concept | Upstream Behavior | `vpinball-flake` Behavior |

@@ -88,6 +88,12 @@
       # the scope lazily, so attribute order here does not matter.
       vpinPkgs =
         base: buildType:
+        let
+          # ADR 0001: on Darwin, dependencies whose upstream pin matches the
+          # locked nixpkgs version come from nixpkgs. The file's attributes
+          # shadow the pinned recipes below by name; Linux keeps the recipes.
+          darwinDeps = import ./darwin-nixpkgs-deps.nix { pkgs = base; };
+        in
         base.lib.makeScope base.newScope (
           self:
           let
@@ -114,7 +120,8 @@
             # Static, SHA-pinned copies of libs that also exist in nixpkgs.
             # Same names as the nixpkgs versions, but the shadowing is
             # confined to this scope, so unrelated packages are unaffected.
-            # vpinball stages them into its third-party/ tree.
+            # On Darwin the exact-match ones resolve to nixpkgs. vpinball
+            # stages them into its third-party/ tree.
             zlib = callPackage ./pkgs/zlib { inputs = allInputs; inherit buildType; };
             libogg = callPackage ./pkgs/libogg { inputs = allInputs; inherit buildType; };
             libopus = callPackage ./pkgs/libopus { inputs = allInputs; inherit buildType; };
@@ -156,6 +163,7 @@
             sdl3-ttf = callPackage ./pkgs/sdl3-ttf { inputs = allInputs; inherit buildType; };
             sdl3-image = callPackage ./pkgs/sdl3-image { inputs = allInputs; inherit buildType; };
           }
+          // base.lib.optionalAttrs base.stdenv.hostPlatform.isDarwin darwinDeps
         );
 
       # Plain nixpkgs: the custom vpinball packages are NOT applied as an
